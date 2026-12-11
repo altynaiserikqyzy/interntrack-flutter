@@ -1,5 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:interntrack_flutter/core/api/env.dart';
+import 'package:interntrack_flutter/core/network/api_client.dart';
+import 'package:interntrack_flutter/features/catalogue/data/catalogue_file_cache.dart';
+import 'package:interntrack_flutter/features/catalogue/data/fake_catalogue_repository.dart';
+import 'package:interntrack_flutter/features/catalogue/data/remote_catalogue_repository.dart';
+import 'package:interntrack_flutter/features/catalogue/domain/catalogue_repository.dart';
+import 'package:interntrack_flutter/features/catalogue/presentation/catalogue_notifier.dart';
+import 'package:interntrack_flutter/features/catalogue/presentation/catalogue_screen.dart';
 
 import 'core/storage/prefs_store.dart';
 import 'core/storage/secure_store.dart';
@@ -29,6 +37,28 @@ class InternTrackApp extends StatelessWidget {
         ChangeNotifierProvider<AuthNotifier>(
           create: (context) =>
               AuthNotifier(repo: context.read<AuthRepository>())..restore(),
+        ),
+        Provider<ApiClient>(
+          create: (context) => ApiClient(
+            baseUrl: Uri.parse(Env.mockApiBaseUrl),
+            tokenProvider: context.read<SecureStore>().readAuthToken,
+            onUnauthorized: () => context.read<AuthNotifier>().handleUnauthorized(),
+          ),
+          dispose: (_, client) => client.close(),
+        ),
+        Provider<CatalogueFileCache>(create: (_) => CatalogueFileCache()),
+        Provider<CatalogueRepository>(
+          create: (context) => Env.useFakes
+              ? FakeCatalogueRepository()
+              : RemoteCatalogueRepository(
+                  apiClient: context.read<ApiClient>(),
+                  cache: context.read<CatalogueFileCache>(),
+                ),
+        ),
+        ChangeNotifierProvider<CatalogueNotifier>(
+          create: (context) => CatalogueNotifier(
+            repository: context.read<CatalogueRepository>(),
+          )..load(),
         ),
       ],
       child: MaterialApp(
@@ -76,12 +106,17 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: Center(
-        child: Text(
-          session == null
-              ? 'Welcome to InternTrack!'
-              : 'Welcome, ${session.email}!',
-        ),
+      body: Column(
+        children: [
+          if (session != null) Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text('Welcome, ${session.email}!'),
+            ),
+          ),
+          const Expanded(child: CatalogueScreen()),
+        ],
       ),
     );
   }

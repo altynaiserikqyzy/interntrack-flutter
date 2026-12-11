@@ -3,8 +3,7 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
-/// Last successfully loaded catalogue plus the time it was saved.
-/// [jobs] is raw JSON: parsing into `RemoteJob` belongs to the feature.
+
 class CachedCatalogue {
   const CachedCatalogue({required this.jobs, required this.savedAt});
 
@@ -13,11 +12,9 @@ class CachedCatalogue {
 
   Duration get age => DateTime.now().difference(savedAt);
 
-  /// Used for the "stale data" banner.
   bool isStale([Duration maxAge = const Duration(hours: 1)]) => age > maxAge;
 }
 
-/// JSON file cache in the app documents directory, for offline mode.
 class CatalogueFileCache {
   CatalogueFileCache({Future<Directory> Function()? directoryProvider})
     : _directoryProvider =
@@ -32,7 +29,6 @@ class CatalogueFileCache {
     return File('${dir.path}${Platform.pathSeparator}$_fileName');
   }
 
-  /// Returns null if there is no cache or the file is corrupted.
   Future<CachedCatalogue?> read() async {
     try {
       final file = await _file();
@@ -52,8 +48,6 @@ class CatalogueFileCache {
       return null;
     }
   }
-
-  /// Writes through a temp file + rename, so a crash cannot leave half a file.
   Future<void> write(List<Object?> jobs, {DateTime? savedAt}) async {
     final file = await _file();
     final tmp = File('${file.path}.tmp');
