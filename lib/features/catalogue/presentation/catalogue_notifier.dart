@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:interntrack_flutter/core/api/api_exception.dart';
+import 'package:interntrack_flutter/core/domain/catalogue_cache_actions.dart';
 
 import '../domain/catalogue_repository.dart';
 import '../domain/catalogue_result.dart';
@@ -10,10 +11,12 @@ enum CatalogueFormatFilter { all, remote, hybrid, onsite }
 
 enum CatalogueStatus { initial, loading, loaded, error }
 
-class CatalogueNotifier extends ChangeNotifier {
-  CatalogueNotifier({required this.repository});
+class CatalogueNotifier extends ChangeNotifier
+    implements CatalogueCacheActions {
+  CatalogueNotifier({required this.repository, this.cacheClearer});
 
   final CatalogueRepository repository;
+  final Future<void> Function()? cacheClearer;
   CatalogueStatus _status = CatalogueStatus.initial;
   List<Internship> _items = const [];
   String _query = '';
@@ -51,6 +54,11 @@ class CatalogueNotifier extends ChangeNotifier {
   Future<void> load() async => _fetch(forceRefresh: false);
 
   Future<void> refresh() async => _fetch(forceRefresh: true);
+
+  @override
+  Future<void> clearCache() async {
+    await cacheClearer?.call();
+  }
 
   Future<void> _fetch({required bool forceRefresh}) async {
     _status = CatalogueStatus.loading;

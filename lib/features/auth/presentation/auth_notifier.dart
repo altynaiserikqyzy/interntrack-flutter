@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:interntrack_flutter/core/api/api_exception.dart';
+import 'package:interntrack_flutter/core/domain/auth_actions.dart';
 
 import '../data/fake_auth_repository.dart';
 import '../domain/auth_repository.dart';
@@ -7,7 +8,7 @@ import '../domain/auth_session.dart';
 
 enum AuthStatus { initial, loading, authenticated, unauthenticated, error }
 
-class AuthNotifier extends ChangeNotifier {
+class AuthNotifier extends ChangeNotifier implements AuthActions {
   AuthNotifier({AuthRepository? repo}) : _repo = repo ?? FakeAuthRepository();
 
   final AuthRepository _repo;
@@ -52,6 +53,7 @@ class AuthNotifier extends ChangeNotifier {
     }
   }
 
+  @override
   Future<void> logout() async {
     _errorMessage = null;
     _setStatus(AuthStatus.loading);

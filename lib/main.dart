@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:interntrack_flutter/core/api/env.dart';
 import 'package:interntrack_flutter/core/domain/application_actions.dart';
+import 'package:interntrack_flutter/core/domain/auth_actions.dart';
+import 'package:interntrack_flutter/core/domain/catalogue_cache_actions.dart';
 import 'package:interntrack_flutter/core/network/api_client.dart';
 import 'package:interntrack_flutter/features/catalogue/data/catalogue_file_cache.dart';
 import 'package:interntrack_flutter/features/catalogue/data/fake_catalogue_repository.dart';
@@ -14,6 +16,13 @@ import 'package:interntrack_flutter/features/applications/data/remote_applicatio
 import 'package:interntrack_flutter/features/applications/domain/applications_repository.dart';
 import 'package:interntrack_flutter/features/applications/presentation/applications_notifier.dart';
 import 'package:interntrack_flutter/features/applications/presentation/applications_screen.dart';
+import 'package:interntrack_flutter/features/profile/data/fake_profile_repository.dart';
+import 'package:interntrack_flutter/features/profile/data/local_settings_repository.dart';
+import 'package:interntrack_flutter/features/profile/data/remote_profile_repository.dart';
+import 'package:interntrack_flutter/features/profile/domain/profile_repository.dart';
+import 'package:interntrack_flutter/features/profile/domain/settings_repository.dart';
+import 'package:interntrack_flutter/features/profile/presentation/profile_notifier.dart';
+import 'package:interntrack_flutter/features/profile/presentation/profile_screen.dart';
 
 import 'core/storage/prefs_store.dart';
 import 'core/storage/secure_store.dart';
@@ -28,10 +37,13 @@ void main() {
 }
 
 class InternTrackApp extends StatelessWidget {
-  const InternTrackApp({super.key});
+  const InternTrackApp({super.key, this.useFakes});
+
+  final bool? useFakes;
 
   @override
   Widget build(BuildContext context) {
+    final useFakeRepositories = useFakes ?? Env.useFakes;
     return MultiProvider(
       providers: [
         Provider<SecureStore>(create: (_) => SecureStore()),
@@ -55,7 +67,7 @@ class InternTrackApp extends StatelessWidget {
         ),
         Provider<CatalogueFileCache>(create: (_) => CatalogueFileCache()),
         Provider<CatalogueRepository>(
-          create: (context) => Env.useFakes
+          create: (context) => useFakeRepositories
               ? FakeCatalogueRepository()
               : RemoteCatalogueRepository(
                   apiClient: context.read<ApiClient>(),
@@ -63,12 +75,13 @@ class InternTrackApp extends StatelessWidget {
                 ),
         ),
         ChangeNotifierProvider<CatalogueNotifier>(
-          create: (context) =>
-              CatalogueNotifier(repository: context.read<CatalogueRepository>())
-                ..load(),
+          create: (context) => CatalogueNotifier(
+            repository: context.read<CatalogueRepository>(),
+            cacheClearer: () => context.read<CatalogueFileCache>().clear(),
+          )..load(),
         ),
         Provider<ApplicationsRepository>(
-          create: (context) => Env.useFakes
+          create: (context) => useFakeRepositories
               ? FakeApplicationsRepository()
               : RemoteApplicationsRepository(
                   apiClient: context.read<ApiClient>(),
@@ -82,12 +95,36 @@ class InternTrackApp extends StatelessWidget {
         ListenableProxyProvider<ApplicationsNotifier, ApplicationActions>(
           update: (_, notifier, _) => notifier,
         ),
+        ProxyProvider<CatalogueNotifier, CatalogueCacheActions>(
+          update: (_, notifier, _) => notifier,
+        ),
+        ListenableProxyProvider<AuthNotifier, AuthActions>(
+          update: (_, notifier, _) => notifier,
+        ),
+        Provider<SettingsRepository>(
+          create: (context) =>
+              LocalSettingsRepository(prefsStore: context.read<PrefsStore>()),
+        ),
+        Provider<ProfileRepository>(
+          create: (context) => useFakeRepositories
+              ? FakeProfileRepository()
+              : RemoteProfileRepository(apiClient: context.read<ApiClient>()),
+        ),
+        ChangeNotifierProvider<ProfileNotifier>(
+          create: (context) => ProfileNotifier(
+            profileRepository: context.read<ProfileRepository>(),
+            settingsRepository: context.read<SettingsRepository>(),
+          )..load(),
+        ),
       ],
-      child: MaterialApp(
-        title: 'InternTrack',
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        home: const AuthGate(),
+      child: Builder(
+        builder: (context) => MaterialApp(
+          title: 'InternTrack',
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: context.watch<ProfileNotifier>().themeMode,
+          home: const AuthGate(),
+        ),
       ),
     );
   }
@@ -123,11 +160,19 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final session = context.watch<AuthNotifier>().session;
-    final destinations = [const CatalogueScreen(), const ApplicationsScreen()];
+    final destinations = [
+      const CatalogueScreen(),
+      const ApplicationsScreen(),
+      const ProfileScreen(),
+    ];
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_selectedIndex == 0 ? 'InternTrack' : 'Applications'),
+        title: Text(switch (_selectedIndex) {
+          0 => 'InternTrack',
+          1 => 'Applications',
+          _ => 'Profile',
+        }),
         actions: [
           IconButton(
             tooltip: 'Sign out',
@@ -163,6 +208,10 @@ class _HomeScreenState extends State<HomeScreen> {
           NavigationDestination(
             icon: Icon(Icons.assignment_outlined),
             label: 'Applications',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            label: 'Profile',
           ),
         ],
       ),

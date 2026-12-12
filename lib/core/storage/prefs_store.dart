@@ -6,10 +6,16 @@ class PrefsStore {
     : _prefs = prefs ?? SharedPreferencesAsync();
 
   static const String _darkModeKey = 'darkMode';
+  static const String _themeModeKey = 'themeMode';
   static const String _defaultStageKey = 'defaultStage';
   static const String _avatarPathKey = 'avatarPath';
 
   final SharedPreferencesAsync _prefs;
+
+  Future<String?> readThemeModeName() => _prefs.getString(_themeModeKey);
+
+  Future<void> writeThemeModeName(String mode) =>
+      _prefs.setString(_themeModeKey, mode);
 
   Future<bool> readDarkMode() async =>
       await _prefs.getBool(_darkModeKey) ?? false;

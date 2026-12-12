@@ -71,6 +71,32 @@ class ApiClient {
     }
   }
 
+  Future<Object?> putJson(String path, {Map<String, dynamic>? body}) async {
+    final uri = _buildUri(path, null);
+    final headers = await _buildHeaders(includeContentType: true);
+
+    try {
+      final response = await _client
+          .put(
+            uri,
+            headers: headers,
+            body: jsonEncode(body ?? <String, dynamic>{}),
+          )
+          .timeout(timeout);
+      return _decodeResponse(response);
+    } on TimeoutException {
+      throw const ApiTimeoutException();
+    } on SocketException catch (error) {
+      throw OfflineException('Network error: ${error.message}');
+    } on http.ClientException catch (error) {
+      throw OfflineException('Network error: ${error.message}');
+    } on FormatException catch (error) {
+      throw BadResponseException(
+        message: 'Request body is not valid JSON: ${error.message}',
+      );
+    }
+  }
+
   void close() => _client.close();
 
   Uri _buildUri(String path, Map<String, String>? queryParameters) {

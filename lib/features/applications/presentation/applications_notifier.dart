@@ -3,6 +3,7 @@ import 'package:interntrack_flutter/core/api/api_exception.dart';
 import 'package:interntrack_flutter/core/domain/internship_reference.dart';
 import 'package:interntrack_flutter/core/domain/application_actions.dart';
 
+import '../domain/application_status.dart';
 import '../domain/applications_repository.dart';
 import '../domain/internship_application.dart';
 
@@ -24,6 +25,17 @@ class ApplicationsNotifier extends ChangeNotifier
   ApiException? get error => _error;
   @override
   bool get isSubmitting => _isSubmitting;
+  @override
+  int get totalApplicationsCount => _items.length;
+  @override
+  int get activeApplicationsCount => _items
+      .where(
+        (application) =>
+            application.status == ApplicationStatus.submitted ||
+            application.status == ApplicationStatus.underReview ||
+            application.status == ApplicationStatus.interview,
+      )
+      .length;
 
   Future<void> load() async {
     _status = ApplicationsStatus.loading;
