@@ -42,7 +42,8 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _submit() async {
-    if (_isLoading || !_formKey.currentState!.validate()) return;
+    final form = _formKey.currentState;
+    if (_isLoading || form == null || !form.validate()) return;
 
     setState(() => _isLoading = true);
 
@@ -68,7 +69,9 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _buildLoginScreen(context);
+
+  Widget _buildLoginScreen(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Sign in')),
       body: SafeArea(

@@ -1,4 +1,4 @@
-package com.example.interntrack_flutter
+package kz.kbtu.interntrack
 
 import io.flutter.embedding.android.FlutterActivity
 

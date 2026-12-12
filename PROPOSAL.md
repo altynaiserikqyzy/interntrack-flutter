@@ -1,37 +1,47 @@
-# Project Proposal: InternTrack
+# InternTrack Project Proposal
 
-## 1. The User and the Sentence
-A KBTU Information Systems student searches for relevant remote/tech internships in a public job catalogue, saves target roles, and tracks their application pipeline and interview stages in one place.
+InternTrack helps KBTU students find suitable internships and keep each application and its interview progress in one place. It turns a scattered search across job boards, email, and notes into a small, offline-aware workflow.
 
-## 2. Features (`lib/features/`)
-- **`auth`** (Owner: Altynai Rgalbekova) — Session gate with token persistence in secure storage, sign-out flow, and automatic `401` redirect to login.
-- **`catalogue`** (Owner: Altynai Rgalbekova) — Public IT job search with server-side query debouncing, offline file caching with a stale banner, and external job link opening.
-- **`applications`** (Owner: Altynai Rgalbekova) — Full CRUD tracker for job applications (`saved`, `applied`, `interview`, `offer`), status filtering, deadline sorting, and a joined view combining catalogue job metadata with personal application progress.
+## Features and ownership
 
-## 3. Screens (7 Screens)
-1. **`LoginScreen`** — Sign-in form with field validation and in-flight button lock (`idle`, `loading`, `error`, `authenticated`).
-2. **`CatalogueListScreen`** — Debounced server-side job search, adaptive 1-to-2 column grid at `600 px`, and offline stale banner (`loading`, `empty`, `error`, `data`).
-3. **`JobDetailScreen`** — Full job description with nested tags, external browser link (`url_launcher`), and "Track Application" action (`loading`, `error`, `data`).
-4. **`ApplicationsListScreen`** — User's CRUD application list with status filter chips, joined catalogue summary badge, adaptive `600 px` layout, and delete confirmation (`loading`, `empty`, `error`, `data`).
-5. **`ApplicationFormScreen`** — Create/edit application form with `DatePicker`, stage `DropdownButtonFormField`, `PopScope` dirty-state guard, and keyboard handling (`idle`, `submitting`, `validationError`, `submitError`).
-6. **`SettingsScreen`** — Dark mode toggle, default stage filter (`SharedPreferences`), profile photo picker (`permission_handler` + `image_picker`), and sign-out (`loaded`, `permissionDenied`).
-7. **`AboutScreen`** — App version (`package_info_plus`), build mode, `Env.name`, and active API hosts (`loaded`).
+| Feature | Owner | Scope |
+| --- | --- | --- |
+| `auth` | Altynai Rgalbekova | Login, secure token storage, session restore, sign-out, and 401 handling |
+| `catalogue` | Altynai Rgalbekova | Internship search, format filters, details, and offline file cache |
+| `applications` | Altynai Rgalbekova | Submit and track internship applications and their statuses |
+| `profile` | Altynai Rgalbekova | Student profile, theme settings, application summary, and About screen |
 
-## 4. Data & Models
-- **Public Catalogue API (`https://remotive.com/api`):** `GET /remote-jobs?search={query}&limit=20`
-  - `RemoteJob(id, title, companyName, category, jobType, candidateRequiredLocation, salary?, url, publicationDate, tags: List<JobTag>)` — `tags` parsed via nested `JobTag.fromJson`; `salary` is nullable.
-- **CRUD Backend (`https://6b18154f130972d84bdcfc96.mockapi.io/api/v1`):** `GET / POST / PUT / DELETE /applications`
-  - `JobApplication(id, jobId, jobTitle, companyName, stage, appliedDate: DateTime, salaryKzt: int, notes: String?)` — `notes` is nullable; `ApplicationOverview` model joins `JobApplication` with matching `RemoteJob` details.
+## Reachable screens and views
 
-## 5. Storage & Device Feature
-- **Secure Storage (`flutter_secure_storage`):** Auth session token only.
-- **Preferences (`shared_preferences`):** Dark theme flag, default stage filter, and saved profile image path.
-- **File Cache (`getApplicationDocumentsDirectory()`):** Cached JSON list of the last fetched `RemoteJob` catalogue with timestamp for offline mode.
-- **Device Feature:** Profile/certificate photo selection via `image_picker` gated by `permission_handler` (handling denied and `permanentlyDenied` states).
+1. `LoginScreen` — validates credentials and reports idle, submitting, and error states.
+2. `CatalogueScreen` — searches and filters internships, showing loading, empty, error, cached, and loaded states.
+3. `InternshipDetailScreen` — shows a selected listing and its apply action.
+4. `ApplicationFormSheet` — validates and submits an optional cover letter while preventing duplicate submissions.
+5. `ApplicationsScreen` — lists applications with status, date, refresh, and empty/error states.
+6. `ProfileScreen` — shows student details, application counts, theme settings, cache controls, and sign-out.
+7. `ProfileEditSheet` — edits profile fields and skills with save/error feedback.
+8. `AboutScreen` — shows application version, demo/live mode, environment, and API host.
 
-## 6. Split & Solo Contract
-- **Solo Developer:** Altynai Rgalbekova (approved solo submission; owns `core/`, all three features under `lib/features/`, unit/widget tests, documentation, and signed releases).
+## APIs and data
 
-## 7. Risks & Mitigations
-1. **Remotive public API rate-limiting or downtime during live demo:** Mitigate via local file caching (`RemoteJob` cache with stale banner) and full deterministic coverage under `--dart-define=USE_FAKES=true`.
-2. **MockAPI.io schema drift or `429` throttling:** Mitigate by enforcing strict type-safe `fromJson` parsing (throwing `BadResponseException` with field details) and maintaining a `FakeApplicationsRepository` for offline testing and exam defense.
+| Use | Base URL | Endpoints | Data |
+| --- | --- | --- | --- |
+| Catalogue service contract | Configured `API_BASE_URL` (currently MockAPI-compatible) | `GET /internships?search={query}`, `GET /internships/{id}` | `Internship(id, title, company, location, format, stipend, deadline, description, skills, isSaved)` |
+| Application collection | `https://6b18154f130972d84bdcfc96.mockapi.io/api/v1` | `GET /applications`, `POST /applications` | `InternshipApplication(id, internshipId, internshipTitle, company, status, appliedAt, coverLetter?)` |
+| Student profile | Same configured `API_BASE_URL` | `GET /profile`, `PUT /profile` | `StudentProfile(id, fullName, email, university, major, graduationYear, skills, githubUrl?, resumeUrl?)` |
+
+Application statuses are `submitted`, `under_review`, `interview`, `accepted`, and `rejected`. Optional fields are marked with `?`; profile skills are a list of strings.
+
+## Storage and device capability
+
+- `flutter_secure_storage`: auth token only.
+- `shared_preferences`: theme mode, default application stage, and avatar path.
+- Application documents directory: cached catalogue JSON and its timestamp for offline display.
+- Device capability: selecting a profile image from the photo library through `image_picker` with permission handling.
+
+The app is fake-first for deterministic offline demos. `USE_FAKES=true` uses in-memory repositories; live mode uses the configured HTTP API and the catalogue cache. A separate public catalogue API has not yet been integrated; the current catalogue service contract uses `API_BASE_URL` and this scope gap is tracked in the release checklist.
+
+## Risks and mitigations
+
+1. Public job API downtime or rate limits: retain and show the last catalogue file cache with a stale banner; use the fake repository for the exam demo.
+2. CRUD backend schema changes or throttling: validate every payload, show typed API errors, and keep deterministic fake applications available.

@@ -1,27 +1,50 @@
-# Team & Ownership Contract
+# InternTrack Team and Ownership
 
-**Mode:** Individual (Solo) Submission — approved in Week 12/13 practice.  
-**Student:** Altynai Rgalbekova (`altynaiserikqyzy`)
+**Submission mode:** individual / solo project
 
-## 1. Backend Configuration
-- **Catalogue API (Read-Only):** Remotive Public Jobs API — `https://remotive.com/api`
-- **Collection API (CRUD):** MockAPI.io — `https://6b18154f130972d84bdcfc96.mockapi.io/api/v1` (resource: `/applications`)
+**Student and owner:** Altynai Rgalbekova (`altynaiserikqyzy`)
 
-## 2. Folder & Area Owners
-| Area / Path | Owner | Scope |
-| :--- | :--- | :--- |
-| `lib/core/api/` | Altynai Rgalbekova | `ApiClient`, `ApiException` sealed hierarchy, `Env` |
-| `lib/core/storage/` | Altynai Rgalbekova | `SecureStore`, `PrefsStore`, `CatalogueFileCache` |
-| `lib/features/auth/` | Altynai Rgalbekova | Auth model, repository (`Http` + `Fake`), `AuthNotifier`, `LoginScreen` |
-| `lib/features/catalogue/` | Altynai Rgalbekova | `RemoteJob` model, repository (`Http` + `Fake`), `CatalogueNotifier`, list & detail screens |
-| `lib/features/applications/` | Altynai Rgalbekova | `JobApplication` & join models, CRUD repository (`Http` + `Fake`), `ApplicationsNotifier`, list & form screens |
-| `lib/features/settings/` | Altynai Rgalbekova | `SettingsNotifier`, `SettingsScreen`, `AboutScreen`, permissions & photo flow |
-| `test/` & `tool/` | Altynai Rgalbekova | Unit/widget tests (15+), `tool/check_layers.sh` |
-| Releases & Docs | Altynai Rgalbekova | `PROPOSAL.md`, `CHANGELOG.md`, `docs/decisions.md`, signed APKs (`v1.0.0`, `v1.1.0`) |
+## Feature owners
 
-## 3. Git Workflow
-- Feature branches (`feature/core-setup`, `feature/auth`, `feature/catalogue`, `feature/applications`, `feature/release-v1`) merged into `main` with descriptive commit messages (`add offline file cache for jobs`, never `fix`/`wip`).
-- Layer boundary check (`./tool/check_layers.sh`) and `flutter analyze` verified before every merge.
+| Area | Owner | Responsibilities |
+| --- | --- | --- |
+| `lib/core/` | Altynai Rgalbekova | API client and exceptions, environment, secure and preference storage, themes, shared state views, cross-feature contracts |
+| `lib/features/auth/` | Altynai Rgalbekova | Auth session and repository, session notifier, login screen and auth gate |
+| `lib/features/catalogue/` | Altynai Rgalbekova | Internship model and repositories, search/filter state, file cache, catalogue and detail screens |
+| `lib/features/applications/` | Altynai Rgalbekova | Application model and repositories, submit/status state, list and form sheet |
+| `lib/features/profile/` | Altynai Rgalbekova | Student profile/settings repositories, profile state, profile editing and About |
+| `test/`, `tool/`, and documentation | Altynai Rgalbekova | Unit/widget/integration tests, layer script, proposal, decisions, release notes |
 
-## 4. Contributions (`git shortlog -sn`)
-*(To be pasted before the final defence)*
+## API endpoints
+
+The HTTP repositories use the configured `API_BASE_URL` and `ApiClient`:
+
+| Resource | Method and path | Purpose |
+| --- | --- | --- |
+| Catalogue | `GET /internships?search={query}` | Fetch or server-search the catalogue list |
+| Catalogue item | `GET /internships/{id}` | Fetch a listing detail |
+| Applications | `GET /applications` | Read the signed-in user's tracked applications |
+| Applications | `POST /applications` | Create an application |
+| Profile | `GET /profile` | Read student profile |
+| Profile | `PUT /profile` | Update student profile |
+
+The current `API_BASE_URL` default points to MockAPI. `Env.remotiveBaseUrl` records the public Remotive service URL, but the current repository implementation expects the normalized `/internships` API contract above. Configure a compatible backend before using live mode.
+
+## Storage
+
+| Data | Storage |
+| --- | --- |
+| Auth token | `flutter_secure_storage` via `SecureStore` |
+| Theme mode, default stage, avatar path | `shared_preferences` via `PrefsStore` |
+| Last catalogue response and timestamp | App documents directory via `CatalogueFileCache` |
+| Fake repositories | In-memory only; reset when the app process restarts |
+
+## Git contribution summary
+
+Run `git shortlog -sn` before the defence and update this section from the repository history. Current checkout result:
+
+```text
+8  Алтынай
+```
+
+This repository is configured as a solo submission; all listed implementation and documentation areas have one owner.

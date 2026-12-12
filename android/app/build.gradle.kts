@@ -1,11 +1,20 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val releaseKeyProperties = Properties()
+val releaseKeyPropertiesFile = rootProject.file("key.properties")
+val hasReleaseSigning = releaseKeyPropertiesFile.exists()
+if (hasReleaseSigning) {
+    releaseKeyPropertiesFile.inputStream().use(releaseKeyProperties::load)
+}
+
 android {
-    namespace = "com.example.interntrack_flutter"
+    namespace = "kz.kbtu.interntrack"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -15,8 +24,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.interntrack_flutter"
+        applicationId = "kz.kbtu.interntrack"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -29,11 +37,29 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                val storePath = releaseKeyProperties.getProperty("storeFile")
+                    ?: throw GradleException("android/key.properties is missing storeFile")
+                storeFile = rootProject.file(storePath)
+                storePassword = releaseKeyProperties.getProperty("storePassword")
+                    ?: throw GradleException("android/key.properties is missing storePassword")
+                keyAlias = releaseKeyProperties.getProperty("keyAlias")
+                    ?: throw GradleException("android/key.properties is missing keyAlias")
+                keyPassword = releaseKeyProperties.getProperty("keyPassword")
+                    ?: throw GradleException("android/key.properties is missing keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseSigning) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }

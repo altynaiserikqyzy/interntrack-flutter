@@ -15,6 +15,11 @@ void main() {
     expect(notifier.status, ApplicationsStatus.loaded);
     expect(notifier.items, hasLength(2));
     expect(notifier.items, isA<List>());
+    final summary = notifier.applicationSummaryFor(
+      _internship().copyWith(id: 'java-backend', title: 'Java Backend Intern'),
+    );
+    expect(summary.applicationCount, 1);
+    expect(summary.title, 'Java Backend Intern');
     notifier.dispose();
   });
 

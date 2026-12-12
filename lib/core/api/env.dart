@@ -16,6 +16,12 @@ class Env {
     defaultValue: 'prod',
   );
 
+  /// Version shown on AboutScreen; can be overridden for release builds.
+  static const String appVersion = String.fromEnvironment(
+    'APP_VERSION',
+    defaultValue: '1.1.0+2',
+  );
+
   /// Public read-only catalogue (Remotive).
   static const String remotiveBaseUrl = 'https://remotive.com/api';
 

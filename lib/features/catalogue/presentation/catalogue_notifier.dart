@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:interntrack_flutter/core/api/api_exception.dart';
 import 'package:interntrack_flutter/core/domain/catalogue_cache_actions.dart';
@@ -24,6 +26,7 @@ class CatalogueNotifier extends ChangeNotifier
   bool _isFromCache = false;
   DateTime? _cachedAt;
   ApiException? _error;
+  Timer? _searchDebounce;
 
   CatalogueStatus get status => _status;
   List<Internship> get items => List.unmodifiable(_items);
@@ -51,22 +54,26 @@ class CatalogueNotifier extends ChangeNotifier
         .toList(growable: false);
   }
 
-  Future<void> load() async => _fetch(forceRefresh: false);
+  Future<void> load() async => _fetch(forceRefresh: false, query: _query);
 
-  Future<void> refresh() async => _fetch(forceRefresh: true);
+  Future<void> refresh() async => _fetch(forceRefresh: true, query: _query);
 
   @override
   Future<void> clearCache() async {
     await cacheClearer?.call();
   }
 
-  Future<void> _fetch({required bool forceRefresh}) async {
+  Future<void> _fetch({
+    required bool forceRefresh,
+    required String query,
+  }) async {
     _status = CatalogueStatus.loading;
     _error = null;
     notifyListeners();
     try {
       final CatalogueResult result = await repository.fetchInternships(
         forceRefresh: forceRefresh,
+        query: query,
       );
       _items = result.items;
       _isFromCache = result.isFromCache;
@@ -87,10 +94,21 @@ class CatalogueNotifier extends ChangeNotifier
   void updateQuery(String value) {
     _query = value;
     notifyListeners();
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 350), () {
+      _searchDebounce = null;
+      _fetch(forceRefresh: false, query: _query);
+    });
   }
 
   void setFormatFilter(CatalogueFormatFilter value) {
     _formatFilter = value;
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    super.dispose();
   }
 }

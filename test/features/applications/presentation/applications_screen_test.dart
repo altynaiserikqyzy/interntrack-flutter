@@ -6,6 +6,29 @@ import 'package:interntrack_flutter/features/applications/presentation/applicati
 import 'package:interntrack_flutter/features/applications/presentation/applications_screen.dart';
 
 void main() {
+  testWidgets('uses a two-column applications grid at 600 pixels', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final notifier = ApplicationsNotifier(
+      repository: FakeApplicationsRepository(),
+    );
+    await notifier.load();
+    await tester.pumpWidget(
+      ChangeNotifierProvider<ApplicationsNotifier>.value(
+        value: notifier,
+        child: const MaterialApp(home: Scaffold(body: ApplicationsScreen())),
+      ),
+    );
+
+    expect(find.byType(GridView), findsOneWidget);
+    notifier.dispose();
+  });
+
   testWidgets('shows submitted applications and their statuses', (
     tester,
   ) async {

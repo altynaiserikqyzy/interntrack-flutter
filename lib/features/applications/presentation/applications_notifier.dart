@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:interntrack_flutter/core/api/api_exception.dart';
+import 'package:interntrack_flutter/core/domain/application_summary.dart';
 import 'package:interntrack_flutter/core/domain/internship_reference.dart';
 import 'package:interntrack_flutter/core/domain/application_actions.dart';
 
@@ -36,6 +37,15 @@ class ApplicationsNotifier extends ChangeNotifier
             application.status == ApplicationStatus.interview,
       )
       .length;
+
+  @override
+  ApplicationSummary applicationSummaryFor(InternshipReference internship) =>
+      ApplicationSummary.fromApplications(
+        internship: internship,
+        applicationInternshipIds: _items.map(
+          (application) => application.internshipId,
+        ),
+      );
 
   Future<void> load() async {
     _status = ApplicationsStatus.loading;

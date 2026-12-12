@@ -70,10 +70,22 @@ class FakeCatalogueRepository implements CatalogueRepository {
   ];
 
   @override
-  Future<CatalogueResult> fetchInternships({bool forceRefresh = false}) async {
+  Future<CatalogueResult> fetchInternships({
+    bool forceRefresh = false,
+    String query = '',
+  }) async {
     if (forceRefresh) _isFromCache = false;
     return CatalogueResult(
-      items: _items,
+      items: _items
+          .where((internship) {
+            final searchable = [
+              internship.title,
+              internship.company,
+              ...internship.skills,
+            ].join(' ').toLowerCase();
+            return searchable.contains(query.trim().toLowerCase());
+          })
+          .toList(growable: false),
       isFromCache: _isFromCache,
       cachedAt: _cachedAt,
     );

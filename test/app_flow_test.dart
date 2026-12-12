@@ -83,6 +83,7 @@ void main() {
         tester.widget<TextField>(find.byType(TextField).first).controller!.text,
         'Flutter',
       );
+      expect(find.text('Your applications: 1'), findsOneWidget);
       await tester.tap(find.text('Applications').last);
       await tester.pumpAndSettle();
       expect(find.byType(ApplicationsScreen), findsOneWidget);
@@ -135,6 +136,9 @@ void main() {
 
       await tester.ensureVisible(find.text('Log out'));
       await tester.tap(find.text('Log out'));
+      await tester.pumpAndSettle();
+      expect(find.text('Your saved session will be cleared.'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Log out'));
       await tester.pumpAndSettle();
       expect(find.byType(LoginScreen), findsOneWidget);
       expect(find.byType(CatalogueScreen), findsNothing);

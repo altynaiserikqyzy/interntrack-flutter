@@ -59,6 +59,26 @@ void main() {
     apiClient.close();
   });
 
+  test('remote repository sends the search term to the backend', () async {
+    String? requestedSearch;
+    final apiClient = ApiClient(
+      baseUrl: Uri.parse('https://example.test/api/'),
+      client: MockClient((request) async {
+        requestedSearch = request.url.queryParameters['search'];
+        return http.Response(jsonEncode([_sampleInternship().toJson()]), 200);
+      }),
+    );
+    final repository = RemoteCatalogueRepository(
+      apiClient: apiClient,
+      cache: cache,
+    );
+
+    await repository.fetchInternships(query: 'Flutter');
+
+    expect(requestedSearch, 'Flutter');
+    apiClient.close();
+  });
+
   test('offline repository returns cached internships', () async {
     final item = _sampleInternship();
     final cachedAt = DateTime.utc(2026, 12, 10);

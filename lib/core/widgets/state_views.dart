@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:flutter/material.dart';
 
 import '../api/api_exception.dart';
@@ -10,15 +12,16 @@ class LoadingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final currentMessage = message;
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const CircularProgressIndicator(),
-          if (message != null) ...[
+          if (currentMessage != null) ...[
             const SizedBox(height: 16),
-            Text(message!, textAlign: TextAlign.center),
+            Text(currentMessage, textAlign: TextAlign.center),
           ],
         ],
       ),
@@ -44,6 +47,7 @@ class EmptyView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final currentActionLabel = actionLabel;
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -60,9 +64,9 @@ class EmptyView extends StatelessWidget {
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyLarge,
           ),
-          if (actionLabel != null && onAction != null) ...[
+          if (currentActionLabel != null && onAction != null) ...[
             const SizedBox(height: 20),
-            FilledButton(onPressed: onAction, child: Text(actionLabel!)),
+            FilledButton(onPressed: onAction, child: Text(currentActionLabel)),
           ],
         ],
       ),
@@ -117,12 +121,22 @@ class ErrorView extends StatelessWidget {
       retryAfter == null
           ? 'Too many requests. Please try again later.'
           : 'Too many requests. Try again in ${retryAfter.inSeconds} seconds.',
-    BadResponseException() => 'The server sent data we could not read.',
+    BadResponseException(:final field) => _badResponseMessage(field),
+    HttpStatusException(statusCode: 404) =>
+      'This listing is no longer available. Go back and refresh.',
     HttpStatusException(:final statusCode) when statusCode >= 500 =>
-      'The service is temporarily unavailable. Please try again later.',
-    HttpStatusException() =>
-      'The request could not be completed. Please try again.',
+      'The service returned error $statusCode. Please try again.',
+    HttpStatusException(:final statusCode) =>
+      'The request failed with status $statusCode. Please check the details and retry.',
   };
+
+  static String _badResponseMessage(String? field) {
+    developer.log(
+      'Invalid response payload at field: ${field ?? '<root>'}',
+      name: 'InternTrack.api',
+    );
+    return 'The server sent data we could not read.';
+  }
 }
 
 /// Indicates that displayed cached data may be out of date.

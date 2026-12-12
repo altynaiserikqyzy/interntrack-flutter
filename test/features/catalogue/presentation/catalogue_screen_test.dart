@@ -6,6 +6,26 @@ import 'package:interntrack_flutter/features/catalogue/presentation/catalogue_no
 import 'package:interntrack_flutter/features/catalogue/presentation/catalogue_screen.dart';
 
 void main() {
+  testWidgets('uses a two-column catalogue grid at 600 pixels', (tester) async {
+    tester.view.physicalSize = const Size(900, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final notifier = CatalogueNotifier(repository: FakeCatalogueRepository());
+    await notifier.load();
+    await tester.pumpWidget(
+      ChangeNotifierProvider<CatalogueNotifier>.value(
+        value: notifier,
+        child: const MaterialApp(home: Scaffold(body: CatalogueScreen())),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SliverGrid), findsOneWidget);
+    notifier.dispose();
+  });
+
   testWidgets(
     'renders internships, supports search and format filter, shows cache banner',
     (tester) async {

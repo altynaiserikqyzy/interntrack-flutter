@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:interntrack_flutter/core/api/api_exception.dart';
+import 'package:interntrack_flutter/core/domain/application_actions.dart';
 import 'package:interntrack_flutter/core/widgets/state_views.dart';
 
 import '../domain/internship.dart';
@@ -30,87 +32,122 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
       return const LoadingView(message: 'Loading internships…');
     }
     if (notifier.status == CatalogueStatus.error) {
-      return ErrorView(exception: notifier.error!, onRetry: notifier.load);
+      return ErrorView(
+        exception:
+            notifier.error ??
+            const BadResponseException(message: 'Could not load internships.'),
+        onRetry: notifier.load,
+      );
     }
 
+    return _buildLoadedContent(context, notifier);
+  }
+
+  Widget _buildLoadedContent(BuildContext context, CatalogueNotifier notifier) {
     final items = notifier.visibleItems;
-    return RefreshIndicator(
-      onRefresh: notifier.refresh,
-      child: ListView.builder(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        itemCount:
-            2 +
-            (notifier.isFromCache ? 1 : 0) +
-            (items.isEmpty ? 1 : items.length),
-        itemBuilder: (context, index) {
-          var current = index;
-          if (notifier.isFromCache) {
-            if (current == 0) {
-              return Material(
-                color: Theme.of(context).colorScheme.tertiaryContainer,
-                borderRadius: BorderRadius.circular(12),
-                child: const Padding(
-                  padding: EdgeInsets.all(12),
-                  child: Row(
-                    children: [
-                      Icon(Icons.cloud_off_outlined),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Показаны сохранённые данные · нет соединения',
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 600;
+        return RefreshIndicator(
+          onRefresh: notifier.refresh,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    if (notifier.isFromCache) _staleBanner(context),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: TextField(
+                        controller: _searchController,
+                        onChanged: notifier.updateQuery,
+                        decoration: InputDecoration(
+                          hintText: 'Search internships',
+                          prefixIcon: const Icon(Icons.search),
+                          suffixIcon: _searchController.text.isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: 'Clear search',
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    notifier.updateQuery('');
+                                  },
+                                  icon: const Icon(Icons.clear),
+                                ),
                         ),
                       ),
-                    ],
+                    ),
+                    _buildFilters(context, notifier),
+                  ]),
+                ),
+              ),
+              if (items.isEmpty)
+                const SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: EmptyView(
+                      message: 'No internships match your search.',
+                    ),
+                  ),
+                )
+              else if (isWide)
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                  sliver: SliverGrid.builder(
+                    gridDelegate:
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 520,
+                          mainAxisExtent: 320,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 0,
+                        ),
+                    itemCount: items.length,
+                    itemBuilder: (context, index) =>
+                        _buildInternshipCard(context, items[index]),
+                  ),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                  sliver: SliverList.builder(
+                    itemCount: items.length,
+                    itemBuilder: (context, index) =>
+                        _buildInternshipCard(context, items[index]),
                   ),
                 ),
-              );
-            }
-            current--;
-          }
-          if (current == 0) {
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: TextField(
-                controller: _searchController,
-                onChanged: notifier.updateQuery,
-                decoration: InputDecoration(
-                  hintText: 'Search internships',
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: _searchController.text.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: 'Clear search',
-                          onPressed: () {
-                            _searchController.clear();
-                            notifier.updateQuery('');
-                          },
-                          icon: const Icon(Icons.clear),
-                        ),
-                ),
-              ),
-            );
-          }
-          if (current == 1) return _buildFilters(context, notifier);
-          if (items.isEmpty) {
-            return const SizedBox(
-              height: 280,
-              child: EmptyView(message: 'No internships match your search.'),
-            );
-          }
-          final item = items[current - 2];
-          return _InternshipCard(
-            internship: item,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => InternshipDetailScreen(internship: item),
-              ),
-            ),
-          );
-        },
-      ),
+            ],
+          ),
+        );
+      },
     );
   }
+
+  Widget _staleBanner(BuildContext context) => Material(
+    color: Theme.of(context).colorScheme.tertiaryContainer,
+    borderRadius: BorderRadius.circular(12),
+    child: const Padding(
+      padding: EdgeInsets.all(12),
+      child: Row(
+        children: [
+          Icon(Icons.cloud_off_outlined),
+          SizedBox(width: 8),
+          Expanded(child: Text('Показаны сохранённые данные · нет соединения')),
+        ],
+      ),
+    ),
+  );
+
+  Widget _buildInternshipCard(BuildContext context, Internship item) =>
+      _InternshipCard(
+        internship: item,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => InternshipDetailScreen(internship: item),
+          ),
+        ),
+      );
 
   Widget _buildFilters(BuildContext context, CatalogueNotifier notifier) {
     const labels = <CatalogueFormatFilter, String>{
@@ -146,6 +183,9 @@ class _InternshipCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final applicationSummary = context
+        .watch<ApplicationActions?>()
+        ?.applicationSummaryFor(internship);
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: InkWell(
@@ -187,6 +227,11 @@ class _InternshipCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 'Deadline: ${_formatDate(internship.deadline)}',
+                style: theme.textTheme.bodySmall,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Your applications: ${applicationSummary?.applicationCount ?? 0}',
                 style: theme.textTheme.bodySmall,
               ),
             ],

@@ -13,9 +13,18 @@ class RemoteCatalogueRepository implements CatalogueRepository {
   final CatalogueFileCache cache;
 
   @override
-  Future<CatalogueResult> fetchInternships({bool forceRefresh = false}) async {
+  Future<CatalogueResult> fetchInternships({
+    bool forceRefresh = false,
+    String query = '',
+  }) async {
     try {
-      final data = await apiClient.getJson('/internships');
+      final normalizedQuery = query.trim();
+      final data = await apiClient.getJson(
+        '/internships',
+        queryParameters: normalizedQuery.isEmpty
+            ? null
+            : {'search': normalizedQuery},
+      );
       if (data is! List<Object?>) {
         throw BadResponseException.field(
           '<root>',

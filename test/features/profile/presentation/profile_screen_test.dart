@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:interntrack_flutter/core/domain/application_actions.dart';
+import 'package:interntrack_flutter/core/domain/application_summary.dart';
 import 'package:interntrack_flutter/core/domain/auth_actions.dart';
 import 'package:interntrack_flutter/core/domain/catalogue_cache_actions.dart';
 import 'package:interntrack_flutter/core/domain/internship_reference.dart';
@@ -58,7 +59,10 @@ void main() {
     await tester.ensureVisible(find.text('Log out'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Log out'));
-    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text('Your saved session will be cleared.'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Log out'));
+    await tester.pumpAndSettle();
     expect(authActions.logoutCount, 1);
 
     profileNotifier.dispose();
@@ -82,6 +86,12 @@ class _SummaryActions extends ChangeNotifier implements ApplicationActions {
   int get activeApplicationsCount => 2;
   @override
   int get totalApplicationsCount => 3;
+  @override
+  ApplicationSummary applicationSummaryFor(InternshipReference internship) =>
+      ApplicationSummary.fromApplications(
+        internship: internship,
+        applicationInternshipIds: const ['java-backend'],
+      );
   @override
   bool get isSubmitting => false;
   @override

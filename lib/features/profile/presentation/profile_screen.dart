@@ -7,6 +7,7 @@ import 'package:interntrack_flutter/core/domain/catalogue_cache_actions.dart';
 import 'package:interntrack_flutter/core/widgets/state_views.dart';
 
 import '../domain/student_profile.dart';
+import 'about_screen.dart';
 import 'profile_notifier.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -19,7 +20,9 @@ class ProfileScreen extends StatelessWidget {
       ProfileStatus.initial ||
       ProfileStatus.loading => const LoadingView(message: 'Loading profile…'),
       ProfileStatus.error => ErrorView(
-        exception: notifier.error!,
+        exception:
+            notifier.error ??
+            const BadResponseException(message: 'Could not load profile.'),
         onRetry: notifier.load,
       ),
       ProfileStatus.loaded when notifier.profile == null => const EmptyView(
@@ -30,7 +33,10 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Widget _profileContent(BuildContext context, ProfileNotifier notifier) {
-    final profile = notifier.profile!;
+    final profile = notifier.profile;
+    if (profile == null) {
+      return const EmptyView(message: 'Profile information is unavailable.');
+    }
     final applicationActions = context.watch<ApplicationActions>();
     return RefreshIndicator(
       onRefresh: notifier.load,
@@ -79,12 +85,12 @@ class ProfileScreen extends StatelessWidget {
                     icon: Icons.event_outlined,
                     text: 'Graduation ${profile.graduationYear}',
                   ),
-                  if (profile.githubUrl != null)
-                    _ProfileLine(icon: Icons.code, text: profile.githubUrl!),
-                  if (profile.resumeUrl != null)
+                  if (profile.githubUrl case final githubUrl?)
+                    _ProfileLine(icon: Icons.code, text: githubUrl),
+                  if (profile.resumeUrl case final resumeUrl?)
                     _ProfileLine(
                       icon: Icons.description_outlined,
-                      text: profile.resumeUrl!,
+                      text: resumeUrl,
                     ),
                   const SizedBox(height: 12),
                   Text(
@@ -186,6 +192,17 @@ class ProfileScreen extends StatelessWidget {
                   const SizedBox(height: 12),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.info_outline),
+                    title: const Text('About InternTrack'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const AboutScreen(),
+                      ),
+                    ),
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.delete_sweep_outlined),
                     title: const Text('Clear offline cache'),
                     onTap: () => _clearCache(context),
@@ -197,7 +214,7 @@ class ProfileScreen extends StatelessWidget {
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Theme.of(context).colorScheme.error,
                       ),
-                      onPressed: () => context.read<AuthActions>().logout(),
+                      onPressed: () => _confirmLogout(context),
                       icon: const Icon(Icons.logout),
                       label: const Text('Log out'),
                     ),
@@ -241,6 +258,26 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Future<void> _clearCache(BuildContext context) async {
+    final shouldClear = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Clear offline cache?'),
+        content: const Text(
+          'The next catalogue visit will need an internet connection.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Clear cache'),
+          ),
+        ],
+      ),
+    );
+    if (shouldClear != true || !context.mounted) return;
     try {
       await context.read<CatalogueCacheActions>().clearCache();
       if (!context.mounted) return;
@@ -252,6 +289,29 @@ class ProfileScreen extends StatelessWidget {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Could not clear cache: $error')));
+    }
+  }
+
+  Future<void> _confirmLogout(BuildContext context) async {
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Log out?'),
+        content: const Text('Your saved session will be cleared.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Log out'),
+          ),
+        ],
+      ),
+    );
+    if (shouldLogout == true && context.mounted) {
+      await context.read<AuthActions>().logout();
     }
   }
 

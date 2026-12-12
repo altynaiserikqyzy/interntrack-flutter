@@ -43,7 +43,9 @@ class InternTrackApp extends StatelessWidget {
   final ApplicationsRepository? applicationsRepository;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _buildApplication(context);
+
+  Widget _buildApplication(BuildContext context) {
     final useFakeRepositories = useFakes ?? Env.useFakes;
     return MultiProvider(
       providers: [
@@ -139,7 +141,9 @@ class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _buildGate(context);
+
+  Widget _buildGate(BuildContext context) {
     final status = context.watch<AuthNotifier>().status;
 
     return switch (status) {
@@ -163,7 +167,9 @@ class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _buildHome(context);
+
+  Widget _buildHome(BuildContext context) {
     final session = context.watch<AuthNotifier>().session;
     final applicationCount = context
         .watch<ApplicationActions>()
@@ -184,7 +190,7 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           IconButton(
             tooltip: 'Sign out',
-            onPressed: () => context.read<AuthNotifier>().logout(),
+            onPressed: () => _confirmSignOut(context),
             icon: const Icon(Icons.logout),
           ),
         ],
@@ -228,5 +234,28 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
     );
+  }
+}
+
+Future<void> _confirmSignOut(BuildContext context) async {
+  final shouldSignOut = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Log out?'),
+      content: const Text('Your saved session will be cleared.'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: const Text('Log out'),
+        ),
+      ],
+    ),
+  );
+  if (shouldSignOut == true && context.mounted) {
+    await context.read<AuthNotifier>().logout();
   }
 }
