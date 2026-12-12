@@ -291,7 +291,14 @@ class _StatValue extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      Text('$value', style: Theme.of(context).textTheme.headlineMedium),
+      Semantics(
+        label: '$label: $value',
+        child: Text(
+          '$value',
+          key: ValueKey<String>('profile-stat-$label'),
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
+      ),
       Text(label, textAlign: TextAlign.center),
     ],
   );

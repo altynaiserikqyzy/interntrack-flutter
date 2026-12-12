@@ -6,27 +6,30 @@ import '../domain/applications_repository.dart';
 import '../domain/internship_application.dart';
 
 class FakeApplicationsRepository implements ApplicationsRepository {
-  FakeApplicationsRepository()
-    : _items = [
-        InternshipApplication(
-          id: 'application-java-backend',
-          internshipId: 'java-backend',
-          internshipTitle: 'Java Backend Intern',
-          company: 'Northstar Tech',
-          status: ApplicationStatus.underReview,
-          appliedAt: DateTime.now().subtract(const Duration(days: 5)),
-          coverLetter:
-              'I am excited to contribute to reliable backend services.',
-        ),
-        InternshipApplication(
-          id: 'application-product-design',
-          internshipId: 'product-design',
-          internshipTitle: 'Product Design Intern',
-          company: 'Qala',
-          status: ApplicationStatus.interview,
-          appliedAt: DateTime.now().subtract(const Duration(days: 2)),
-        ),
-      ];
+  FakeApplicationsRepository({bool seedDemoApplications = true})
+    : _items = seedDemoApplications
+          ? _demoApplications()
+          : <InternshipApplication>[];
+
+  static List<InternshipApplication> _demoApplications() => [
+    InternshipApplication(
+      id: 'application-java-backend',
+      internshipId: 'java-backend',
+      internshipTitle: 'Java Backend Intern',
+      company: 'Northstar Tech',
+      status: ApplicationStatus.underReview,
+      appliedAt: DateTime.now().subtract(const Duration(days: 5)),
+      coverLetter: 'I am excited to contribute to reliable backend services.',
+    ),
+    InternshipApplication(
+      id: 'application-product-design',
+      internshipId: 'product-design',
+      internshipTitle: 'Product Design Intern',
+      company: 'Qala',
+      status: ApplicationStatus.interview,
+      appliedAt: DateTime.now().subtract(const Duration(days: 2)),
+    ),
+  ];
 
   final List<InternshipApplication> _items;
   int _nextId = 1;

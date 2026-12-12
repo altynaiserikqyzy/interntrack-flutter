@@ -108,16 +108,20 @@ class ErrorView extends StatelessWidget {
   }
 
   static String _messageFor(ApiException exception) => switch (exception) {
-    OfflineException() => 'No internet connection. Check your connection and try again.',
+    OfflineException() =>
+      'No internet connection. Check your connection and try again.',
     ApiTimeoutException() => 'The request took too long. Please try again.',
-    UnauthorizedException() => 'Your session has expired. Please sign in again.',
-    RateLimitException(:final retryAfter) => retryAfter == null
-        ? 'Too many requests. Please try again later.'
-        : 'Too many requests. Try again in ${retryAfter.inSeconds} seconds.',
+    UnauthorizedException() =>
+      'Your session has expired. Please sign in again.',
+    RateLimitException(:final retryAfter) =>
+      retryAfter == null
+          ? 'Too many requests. Please try again later.'
+          : 'Too many requests. Try again in ${retryAfter.inSeconds} seconds.',
     BadResponseException() => 'The server sent data we could not read.',
     HttpStatusException(:final statusCode) when statusCode >= 500 =>
       'The service is temporarily unavailable. Please try again later.',
-    HttpStatusException() => 'The request could not be completed. Please try again.',
+    HttpStatusException() =>
+      'The request could not be completed. Please try again.',
   };
 }
 
@@ -136,7 +140,10 @@ class StaleBanner extends StatelessWidget {
         padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 8),
         child: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: colors.onTertiaryContainer),
+            Icon(
+              Icons.warning_amber_rounded,
+              color: colors.onTertiaryContainer,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(

@@ -42,7 +42,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Altynai Galbekova'), findsOneWidget);
+    expect(find.text('Altynai Rgalbekova'), findsOneWidget);
     expect(find.text('Java'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
     expect(find.text('2'), findsOneWidget);

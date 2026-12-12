@@ -23,6 +23,12 @@ class Env {
   static const String mockApiBaseUrl =
       'https://6b18154f130972d84bdcfc96.mockapi.io/api/v1';
 
+  /// API host can be overridden for a local or deployed backend.
+  static const String apiBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: mockApiBaseUrl,
+  );
+
   /// Hosts for AboutScreen.
   static String get remotiveHost => Uri.parse(remotiveBaseUrl).host;
   static String get mockApiHost => Uri.parse(mockApiBaseUrl).host;

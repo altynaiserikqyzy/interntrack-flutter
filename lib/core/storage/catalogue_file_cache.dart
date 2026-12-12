@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
-
 class CachedCatalogue {
   const CachedCatalogue({required this.jobs, required this.savedAt});
 
@@ -48,6 +47,7 @@ class CatalogueFileCache {
       return null;
     }
   }
+
   Future<void> write(List<Object?> jobs, {DateTime? savedAt}) async {
     final file = await _file();
     final tmp = File('${file.path}.tmp');

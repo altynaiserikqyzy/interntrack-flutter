@@ -37,9 +37,10 @@ void main() {
 }
 
 class InternTrackApp extends StatelessWidget {
-  const InternTrackApp({super.key, this.useFakes});
+  const InternTrackApp({super.key, this.useFakes, this.applicationsRepository});
 
   final bool? useFakes;
+  final ApplicationsRepository? applicationsRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -53,12 +54,14 @@ class InternTrackApp extends StatelessWidget {
               FakeAuthRepository(secureStore: context.read<SecureStore>()),
         ),
         ChangeNotifierProvider<AuthNotifier>(
-          create: (context) =>
-              AuthNotifier(repo: context.read<AuthRepository>())..restore(),
+          create: (context) => AuthNotifier(
+            repo: context.read<AuthRepository>(),
+            clearCredentials: context.read<SecureStore>().deleteAuthToken,
+          )..restore(),
         ),
         Provider<ApiClient>(
           create: (context) => ApiClient(
-            baseUrl: Uri.parse(Env.mockApiBaseUrl),
+            baseUrl: Uri.parse(Env.apiBaseUrl),
             tokenProvider: context.read<SecureStore>().readAuthToken,
             onUnauthorized: () =>
                 context.read<AuthNotifier>().handleUnauthorized(),
@@ -81,11 +84,13 @@ class InternTrackApp extends StatelessWidget {
           )..load(),
         ),
         Provider<ApplicationsRepository>(
-          create: (context) => useFakeRepositories
-              ? FakeApplicationsRepository()
-              : RemoteApplicationsRepository(
-                  apiClient: context.read<ApiClient>(),
-                ),
+          create: (context) =>
+              applicationsRepository ??
+              (useFakeRepositories
+                  ? FakeApplicationsRepository()
+                  : RemoteApplicationsRepository(
+                      apiClient: context.read<ApiClient>(),
+                    )),
         ),
         ChangeNotifierProvider<ApplicationsNotifier>(
           create: (context) => ApplicationsNotifier(
@@ -160,6 +165,9 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final session = context.watch<AuthNotifier>().session;
+    final applicationCount = context
+        .watch<ApplicationActions>()
+        .totalApplicationsCount;
     final destinations = [
       const CatalogueScreen(),
       const ApplicationsScreen(),
@@ -200,16 +208,20 @@ class _HomeScreenState extends State<HomeScreen> {
         selectedIndex: _selectedIndex,
         onDestinationSelected: (index) =>
             setState(() => _selectedIndex = index),
-        destinations: const [
-          NavigationDestination(
+        destinations: [
+          const NavigationDestination(
             icon: Icon(Icons.work_outline),
             label: 'Catalogue',
           ),
           NavigationDestination(
-            icon: Icon(Icons.assignment_outlined),
+            icon: Badge(
+              isLabelVisible: applicationCount > 0,
+              label: Text('$applicationCount'),
+              child: const Icon(Icons.assignment_outlined),
+            ),
             label: 'Applications',
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.person_outline),
             label: 'Profile',
           ),

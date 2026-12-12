@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:interntrack_flutter/core/api/api_exception.dart';
 import 'package:interntrack_flutter/core/domain/auth_actions.dart';
@@ -9,9 +11,11 @@ import '../domain/auth_session.dart';
 enum AuthStatus { initial, loading, authenticated, unauthenticated, error }
 
 class AuthNotifier extends ChangeNotifier implements AuthActions {
-  AuthNotifier({AuthRepository? repo}) : _repo = repo ?? FakeAuthRepository();
+  AuthNotifier({AuthRepository? repo, this.clearCredentials})
+    : _repo = repo ?? FakeAuthRepository();
 
   final AuthRepository _repo;
+  final Future<void> Function()? clearCredentials;
 
   AuthStatus _status = AuthStatus.initial;
   AuthSession? _session;
@@ -72,6 +76,20 @@ class AuthNotifier extends ChangeNotifier implements AuthActions {
     _session = null;
     _errorMessage = 'Your session has expired. Please sign in again.';
     _setStatus(AuthStatus.unauthenticated);
+    unawaited(_clearExpiredCredentials());
+  }
+
+  Future<void> _clearExpiredCredentials() async {
+    try {
+      final credentialCleanup = clearCredentials;
+      if (credentialCleanup != null) {
+        await credentialCleanup();
+      } else {
+        await _repo.logout();
+      }
+    } catch (_) {
+      // Keep the user signed out even if local cleanup fails.
+    }
   }
 
   String _messageFor(Object error) {
