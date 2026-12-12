@@ -1,10 +1,11 @@
 import 'package:interntrack_flutter/core/api/api_exception.dart';
+import 'package:interntrack_flutter/core/domain/internship_reference.dart';
 
 /// Work arrangement advertised for an internship.
 enum InternshipFormat { remote, hybrid, onsite }
 
 /// Immutable internship listing.
-class Internship {
+class Internship implements InternshipReference {
   Internship({
     required this.id,
     required this.title,
@@ -18,8 +19,11 @@ class Internship {
     this.isSaved = false,
   }) : skills = List<String>.unmodifiable(skills);
 
+  @override
   final String id;
+  @override
   final String title;
+  @override
   final String company;
   final String location;
   final InternshipFormat format;

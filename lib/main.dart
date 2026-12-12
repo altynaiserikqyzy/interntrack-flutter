@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:interntrack_flutter/core/api/env.dart';
+import 'package:interntrack_flutter/core/domain/application_actions.dart';
 import 'package:interntrack_flutter/core/network/api_client.dart';
 import 'package:interntrack_flutter/features/catalogue/data/catalogue_file_cache.dart';
 import 'package:interntrack_flutter/features/catalogue/data/fake_catalogue_repository.dart';
@@ -8,6 +9,11 @@ import 'package:interntrack_flutter/features/catalogue/data/remote_catalogue_rep
 import 'package:interntrack_flutter/features/catalogue/domain/catalogue_repository.dart';
 import 'package:interntrack_flutter/features/catalogue/presentation/catalogue_notifier.dart';
 import 'package:interntrack_flutter/features/catalogue/presentation/catalogue_screen.dart';
+import 'package:interntrack_flutter/features/applications/data/fake_applications_repository.dart';
+import 'package:interntrack_flutter/features/applications/data/remote_applications_repository.dart';
+import 'package:interntrack_flutter/features/applications/domain/applications_repository.dart';
+import 'package:interntrack_flutter/features/applications/presentation/applications_notifier.dart';
+import 'package:interntrack_flutter/features/applications/presentation/applications_screen.dart';
 
 import 'core/storage/prefs_store.dart';
 import 'core/storage/secure_store.dart';
@@ -42,7 +48,8 @@ class InternTrackApp extends StatelessWidget {
           create: (context) => ApiClient(
             baseUrl: Uri.parse(Env.mockApiBaseUrl),
             tokenProvider: context.read<SecureStore>().readAuthToken,
-            onUnauthorized: () => context.read<AuthNotifier>().handleUnauthorized(),
+            onUnauthorized: () =>
+                context.read<AuthNotifier>().handleUnauthorized(),
           ),
           dispose: (_, client) => client.close(),
         ),
@@ -56,9 +63,24 @@ class InternTrackApp extends StatelessWidget {
                 ),
         ),
         ChangeNotifierProvider<CatalogueNotifier>(
-          create: (context) => CatalogueNotifier(
-            repository: context.read<CatalogueRepository>(),
+          create: (context) =>
+              CatalogueNotifier(repository: context.read<CatalogueRepository>())
+                ..load(),
+        ),
+        Provider<ApplicationsRepository>(
+          create: (context) => Env.useFakes
+              ? FakeApplicationsRepository()
+              : RemoteApplicationsRepository(
+                  apiClient: context.read<ApiClient>(),
+                ),
+        ),
+        ChangeNotifierProvider<ApplicationsNotifier>(
+          create: (context) => ApplicationsNotifier(
+            repository: context.read<ApplicationsRepository>(),
           )..load(),
+        ),
+        ListenableProxyProvider<ApplicationsNotifier, ApplicationActions>(
+          update: (_, notifier, _) => notifier,
         ),
       ],
       child: MaterialApp(
@@ -88,16 +110,24 @@ class AuthGate extends StatelessWidget {
   }
 }
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  int _selectedIndex = 0;
 
   @override
   Widget build(BuildContext context) {
     final session = context.watch<AuthNotifier>().session;
+    final destinations = [const CatalogueScreen(), const ApplicationsScreen()];
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('InternTrack'),
+        title: Text(_selectedIndex == 0 ? 'InternTrack' : 'Applications'),
         actions: [
           IconButton(
             tooltip: 'Sign out',
@@ -108,14 +138,32 @@ class HomeScreen extends StatelessWidget {
       ),
       body: Column(
         children: [
-          if (session != null) Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text('Welcome, ${session.email}!'),
+          if (session != null && _selectedIndex == 0)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text('Welcome, ${session.email}!'),
+              ),
             ),
+          Expanded(
+            child: IndexedStack(index: _selectedIndex, children: destinations),
           ),
-          const Expanded(child: CatalogueScreen()),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _selectedIndex,
+        onDestinationSelected: (index) =>
+            setState(() => _selectedIndex = index),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.work_outline),
+            label: 'Catalogue',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.assignment_outlined),
+            label: 'Applications',
+          ),
         ],
       ),
     );
